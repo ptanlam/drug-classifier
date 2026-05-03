@@ -1,0 +1,35 @@
+name: Continuous Integration
+on:
+  push:
+    branches: ['main']
+  pull_request:
+    branches: ['main']
+  workflow_dispatch:
+
+permissions: write-all
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: iterative/setup-cml@v2
+
+      - name: Install the latest version of uv
+        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b
+
+      - name: Install Packages
+        run: uv sync
+
+      - name: Train
+        run: uv run src/train.py
+
+      - name: Post Results as a Comment
+        env:
+          REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "## Model Metrics" > report.md
+          cat ./results/metrics.txt >> report.md
+          echo '\n## Confusion Matrix Plot' >> report.md
+          echo '![Confusion Matrix](./results/model_results.png)' >> report.md
+          cml comment create report.md
